@@ -1,0 +1,28 @@
+{
+  "template": "https://github.com/getpelican/cookiecutter-pelican-plugin",
+  "commit": "4aa8104df7e76fa2dcbf583dcec8052e81d915ef",
+  "checkout": null,
+  "context": {
+    "cookiecutter": {
+      "plugin_name": "content-type",
+      "repo_name": "content-type",
+      "package_name": "content_type",
+      "distribution_name": "pelican-content-type",
+      "version": "0.0.0",
+      "description": "A plugin for Pelican to allow creating content types (eg. projects, books, links…) in addition to regular articles.",
+      "authors": "{name=\"Ewen Corre\", email=\"spkuldnr@corre.bio\"}",
+      "keywords": "\"pelican\", \"plugin\"",
+      "readme": "README.md",
+      "contributing": "CONTRIBUTING.md",
+      "license": "GNU Affero General Public License v3|AGPL-3.0",
+      "repo_url": "https://codeberg.com/ewen/content-type",
+      "dev_status": "3 - Alpha",
+      "tests_exist": false,
+      "python_version": ">=3.10",
+      "pelican_version": ">=4.5",
+      "_template": "https://github.com/getpelican/cookiecutter-pelican-plugin",
+      "_commit": "4aa8104df7e76fa2dcbf583dcec8052e81d915ef"
+    }
+  },
+  "directory": null
+}
