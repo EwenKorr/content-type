@@ -1,7 +1,7 @@
 [project]
 name = "pelican-content-type"
-version = "0.0.0"
-description = "A plugin for Pelican to allow creating content types (eg. projects, books, links…) in addition to regular articles."
+version = "0.1.0"
+description = "A plugin for Pelican to allow creating content types (eg. links) in addition to regular articles."
 authors = [{name="Ewen Corre", email="spkuldnr@corre.bio"}]
 license = {text = "AGPL-3.0"}
 readme = "README.md"
