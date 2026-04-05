@@ -2,6 +2,7 @@ from collections import defaultdict
 import logging
 
 from pelican import signals
+from pelican.generators import PelicanTemplateNotFound
 from pelican.urlwrappers import URLWrapper
 
 log = logging.getLogger(__name__)
@@ -16,8 +17,13 @@ class Type(URLWrapper):
 def set_article_type(generator, metadata):
     """Get article type from metadata (or default to article) and set template."""
     type = str(metadata.get("type", "article"))
-    metadata["type"] = Type(type, generator.settings)
-    metadata["template"] = type
+    type = Type(type, generator.settings)
+    metadata["type"] = type
+    try:
+        template = generator.get_template(type.slug).name or "article.html"
+    except PelicanTemplateNotFound:
+        template = "article.html"
+    metadata["template"] = template.split(".")[0]
 
 
 def create_types(generator):
