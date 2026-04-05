@@ -55,7 +55,32 @@ def generate_types_pages(generator, writer):
             )
 
 
+def generate_types_feeds(generator, writer):
+    """Generate the feeds that list articles by type."""
+    TYPE_FEED_ATOM = generator.settings.get("TYPE_FEED_ATOM")
+    TYPE_FEED_RSS = generator.settings.get("TYPE_FEED_RSS")
+    TYPE_FEED_ATOM_URL = generator.settings.get("TYPE_FEED_ATOM_URL")
+    TYPE_FEED_RSS_URL = generator.settings.get("TYPE_FEED_RSS_URL")
+
+    if TYPE_FEED_ATOM or TYPE_FEED_RSS:
+        for type, articles in generator.types.items():
+            if type != "article":
+                writer.write_feed(
+                    articles,
+                    generator.context,
+                    str(TYPE_FEED_ATOM or TYPE_FEED_RSS).format(slug=type.slug),
+                    (
+                        TYPE_FEED_ATOM_URL
+                        or TYPE_FEED_RSS_URL
+                        or TYPE_FEED_ATOM
+                        or TYPE_FEED_RSS
+                    ).format(slug=type.slug),
+                    feed_title=type.name,
+                )
+
+
 def register():  # noqa: D103
     signals.article_generator_context.connect(set_article_type)
     signals.article_generator_finalized.connect(create_types)
     signals.article_writer_finalized.connect(generate_types_pages)
+    signals.article_writer_finalized.connect(generate_types_feeds)

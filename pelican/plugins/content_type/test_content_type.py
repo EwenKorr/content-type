@@ -4,6 +4,7 @@ from tempfile import mkdtemp
 import unittest
 
 import content_type
+from pelican import Writer
 from pelican.generators import ArticlesGenerator
 from pelican.tests.support import get_context, get_settings
 
@@ -19,8 +20,10 @@ class TestContentType(unittest.TestCase):  # noqa: D101
 
         self.settings = get_settings()
         self.settings["CACHE_CONTENT"] = False
-        self.settings["PLUGINS"] = [content_type]
+        self.settings["FEED_DOMAIN"] = ""
         self.settings["PATH"] = test_data_path
+        self.settings["PLUGINS"] = [content_type]
+        self.settings["TYPE_FEED_ATOM"] = "feeds/{slug}.atom.xml"
 
         context = get_context(self.settings)
         self.generator = ArticlesGenerator(
@@ -48,3 +51,19 @@ class TestContentType(unittest.TestCase):  # noqa: D101
         self.generator.generate_context()
         for _, articles in self.generator.types.items():
             self.assertEqual(len(articles), 1)
+
+    def test_write_feeds(self):
+        """Test whether the feed for each type is written."""
+        feeds_expected = ["feeds/boite-a-idees.atom.xml", "feeds/link.atom.xml"]
+        writer = Writer(output_path=self.temp_path, settings=self.settings)
+
+        self.generator.generate_context()
+        # Don't `generate_output` to not having to bother with templates etc.
+        # Only generate_feeds and run the method called by
+        # signals.article_writer_finalized
+        self.generator.generate_feeds(writer)
+        content_type.generate_types_feeds(self.generator, writer)
+
+        for feed in feeds_expected:
+            path = os.path.join(self.temp_path, feed)
+            self.assertTrue(os.path.isfile(path))
