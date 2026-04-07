@@ -93,8 +93,12 @@ ignore = [
   "D100",    # missing docstring in public module
   "D104",    # missing docstring in public package
   "D203",    # blank line before class docstring
+  "D205",    # 1 blank line required between summary line and description
   "D213",    # multi-line docstring summary should start at the second line
+  "D400",    # first line should end with a period
+  "D415",    # first line should end with a period, question mark, or exclamation point
   "ISC001",  # disabled so `ruff format` works without warning
+  "PLR0913", # too-many-arguments
 ]
 
 [tool.ruff.lint.isort]
