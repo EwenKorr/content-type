@@ -107,6 +107,49 @@ class TestContentType(unittest.TestCase):  # noqa: D101
                     expected_titles, [item["title"] for item in feed.items]
                 )
 
+    shaarli_like_param_list = (
+        ([], "/a-typed-article-this-is-a-link-article.html"),
+        (["link"], "https://codeberg.org/Ewen/content-type/"),
+    )
+
+    def test_shaarli_like_articles(self):
+        """Test the shaarli-like feeds (link = resource link and added permalink in
+        description).
+        """
+        for (
+            shaarli_like_feed_types,
+            expected_link,
+        ) in self.shaarli_like_param_list:
+            with self.subTest(
+                shaarli_like_feed_types=shaarli_like_feed_types,
+                expected_link=expected_link,
+            ):
+                rmtree(os.path.join(self.temp_path, "feeds"), ignore_errors=True)
+                self.settings["SHAARLI_LIKE_FEED_TYPES"] = shaarli_like_feed_types
+                context = get_context(self.settings)
+                self.generator = ArticlesGenerator(
+                    context=context,
+                    settings=self.settings,
+                    path=self.test_data_path,
+                    theme=self.settings["THEME"],
+                    output_path=self.temp_path,
+                )
+                writer = content_type.TypeWriter(
+                    output_path=self.temp_path, settings=self.settings
+                )
+                self.generator.generate_context()
+                feed = writer.write_feed(
+                    self.generator.types["link"],
+                    self.generator.context,
+                    "feeds/link.atom.xml",
+                    "feeds/link.atom.xml",
+                )
+                self.assertEqual(expected_link, feed.items[0]["link"])
+                assertion = (
+                    self.assertIn if shaarli_like_feed_types else self.assertNotIn
+                )
+                assertion("Permalink", feed.items[0]["content"])
+
     def test_write_feeds(self):
         """Test whether the feed for each type is written."""
         feeds_expected = ["feeds/boite-a-idees.atom.xml", "feeds/link.atom.xml"]

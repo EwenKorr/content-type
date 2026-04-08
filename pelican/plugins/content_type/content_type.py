@@ -2,10 +2,18 @@ from collections import defaultdict
 import logging
 import os
 
+from feedgenerator import Rss201rev2Feed, get_tag_uri
+from markupsafe import Markup
+
 from pelican import Writer, signals
 from pelican.generators import PelicanTemplateNotFound
 from pelican.urlwrappers import URLWrapper
-from pelican.utils import get_relative_path, path_to_url, sanitised_join
+from pelican.utils import (
+    get_relative_path,
+    path_to_url,
+    sanitised_join,
+    set_date_tzinfo,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -20,7 +28,8 @@ class TypeWriter(Writer):
     """Custom Writer to:
 
     - hide typed articles in general feeds (FEED_ALL_ATOM, FEED_ALL_RSS)
-    - shaarli-style RSS (not yet implemented)
+    - shaarli-style RSS (the item's link is not the article but the resource it is
+      pointing to)
     """
 
     def write_feed(
@@ -93,6 +102,68 @@ class TypeWriter(Writer):
 
             signals.feed_written.send(complete_path, context=context, feed=feed)
         return feed
+
+    def _add_item_to_the_feed(self, feed, item):
+        title = Markup(item.title).striptags()
+        link = self.urljoiner(self.site_url, item.url)
+
+        if self.settings["FEED_APPEND_REF"]:
+            link = link + "?ref=feed"
+
+        if isinstance(feed, Rss201rev2Feed):
+            # RSS feeds use a single tag called 'description' for both the full
+            # content and the summary
+            content = None
+            if self.settings.get("RSS_FEED_SUMMARY_ONLY"):
+                description = item.summary
+            else:
+                description = item.get_content(self.site_url)
+
+        else:
+            # Atom feeds have two different tags for full content (called
+            # 'content' by feedgenerator) and summary (called 'description' by
+            # feedgenerator).
+            #
+            # It does not make sense to have the summary be the
+            # exact same thing as the full content. If we detect that
+            # they are we just remove the summary.
+            content = item.get_content(self.site_url)
+            description = item.summary
+            if description == content:
+                description = None
+
+        categories = []
+        if hasattr(item, "category"):
+            categories.append(item.category)
+        if hasattr(item, "tags"):
+            categories.extend(item.tags)
+
+        if (
+            (shaarli_types := self.settings.get("SHAARLI_LIKE_FEED_TYPES"))
+            and item.type.name in shaarli_types
+            and item.link
+        ):
+            if content:
+                content += f'\n\n— <a href="{link}">Permalink</a>'
+            if description:
+                description += f'\n\n— <a href="{link}">Permalink</a>'
+            link = item.link
+
+        feed.add_item(
+            title=title,
+            link=link,
+            unique_id=get_tag_uri(link, item.date),
+            description=description,
+            content=content,
+            categories=categories or None,
+            author_name=getattr(item, "author", ""),
+            pubdate=set_date_tzinfo(item.date, self.settings.get("TIMEZONE", None)),
+            updateddate=set_date_tzinfo(
+                item.modified, self.settings.get("TIMEZONE", None)
+            )
+            if hasattr(item, "modified")
+            else None,
+        )
 
 
 def add_writer(pelican_object):  # noqa: D103
