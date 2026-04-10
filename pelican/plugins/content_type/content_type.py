@@ -171,12 +171,12 @@ def add_writer(pelican_object):  # noqa: D103
 
 
 def set_article_type(generator, metadata):
-    """Get article type from metadata (or default to article) and set template."""
+    """Get article type from metadata (or default to article) and update metadata."""
     type = str(metadata.get("type", "article"))
     type = Type(type, generator.settings)
     metadata["type"] = type
     try:
-        template = generator.get_template(type.slug).name or "article.html"
+        template = generator.get_template(type.slug).name
     except PelicanTemplateNotFound:
         template = "article.html"
     metadata["template"] = template.split(".")[0]
@@ -189,6 +189,21 @@ def create_types(generator):
     for article in generator.articles:
         types_dct[article.type].append(article)
     generator.types = types_dct
+
+
+def update_save_as(generator):
+    """Set a custom url and save_as for typed articles.
+    We need to copy Pelican's Content._expand_settings.
+    """
+    for article in generator.articles:
+        if article.type.name != "article" and (
+            generator.settings.get("ARTICLE_TYPED_URL")
+        ):
+            article.override_url = article._expand_settings("TYPED_URL")
+        if article.type.name != "article" and (
+            generator.settings.get("ARTICLE_TYPED_SAVE_AS")
+        ):
+            article.override_save_as = article._expand_settings("TYPED_SAVE_AS")
 
 
 def generate_types_pages(generator, writer):
@@ -239,5 +254,6 @@ def register():  # noqa: D103
     signals.get_writer.connect(add_writer)
     signals.article_generator_context.connect(set_article_type)
     signals.article_generator_finalized.connect(create_types)
+    signals.article_generator_finalized.connect(update_save_as)
     signals.article_writer_finalized.connect(generate_types_pages)
     signals.article_writer_finalized.connect(generate_types_feeds)

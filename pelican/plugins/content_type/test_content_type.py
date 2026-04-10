@@ -52,6 +52,67 @@ class TestContentType(unittest.TestCase):  # noqa: D101
         for _, articles in self.generator.types.items():
             self.assertEqual(len(articles), 1)
 
+    override_param_list = (
+        (
+            {},
+            [
+                "a-typed-article-this-is-a-boite-a-idee-article.html",
+                "a-typed-article-this-is-a-link-article.html",
+                "an-article-without-type-is-an-article.html",
+            ],
+            [
+                "a-typed-article-this-is-a-boite-a-idee-article.html",
+                "a-typed-article-this-is-a-link-article.html",
+                "an-article-without-type-is-an-article.html",
+            ],
+        ),
+        (
+            {
+                "ARTICLE_TYPED_URL": "{type.slug}/{slug}.html",
+                "ARTICLE_TYPED_SAVE_AS": "{date:%Y}/{type.slug}/{slug}.html",
+            },
+            [
+                "boite-a-idees/a-typed-article-this-is-a-boite-a-idee-article.html",
+                "link/a-typed-article-this-is-a-link-article.html",
+                "an-article-without-type-is-an-article.html",
+            ],
+            [
+                "2026/boite-a-idees/a-typed-article-this-is-a-boite-a-idee-article.html",
+                "2026/link/a-typed-article-this-is-a-link-article.html",
+                "an-article-without-type-is-an-article.html",
+            ],
+        ),
+    )
+
+    def test_override_url_save_as_typed_articles(self):
+        """Test whether the typed articles' url and save_as are overridden."""
+        for (
+            override_settings,
+            expected_url,
+            expected_save_as,
+        ) in self.override_param_list:
+            with self.subTest(
+                override_settings=override_settings,
+                expected_url=expected_url,
+                expected_save_as=expected_save_as,
+            ):
+                context = get_context(self.settings)
+                self.settings.update(**override_settings)
+                self.generator = ArticlesGenerator(
+                    context=context,
+                    settings=self.settings,
+                    path=self.test_data_path,
+                    theme=self.settings["THEME"],
+                    output_path=self.temp_path,
+                )
+                self.generator.generate_context()
+                articles_url = [article.url for article in self.generator.articles]
+                articles_save_as = [
+                    article.save_as for article in self.generator.articles
+                ]
+                self.assertEqual(articles_url, expected_url)
+                self.assertEqual(articles_save_as, expected_save_as)
+
     hide_typed_articles_param_list = (
         (
             False,
